@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TWTS FlowSizer</title>
+
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 16px; max-width: 820px; }
+    .card { border: 1px solid #1CA7EC; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 220px; }
+    label { font-size: 12px; margin-top: 10px; display: block; }
+    input, select, button, textarea {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccc;
+    }
+    button { font-weight: bold; cursor: pointer; }
+    .tabs { display: flex; gap: 10px; }
+    .tabBtn {
+      flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #ccc; background: #f7f7f7;
+    }
+    .tabBtn.active { border-color: #1CA7EC; background: #e9f7ff; }
+    .big { font-size: 28px; font-weight: 800; }
+    .pill { display: inline-block; padding: 6px 10px; border-radius: 999px; font-weight: 700; color: white; }
+    .muted { color: #666; font-size: 12px; }
+    .hidden { display: none; }
+
+    @media print {
+      .noPrint { display: none !important; }
+      body { margin: 0; max-width: none; }
+    }
+
+  .segmentRow {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+
+  .segmentHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .smallBtn {
+  width: 28px;               /* 🔴 FORCE narrow width */
+  height: 28px;              /* keeps it square */
+  padding: 0;                /* remove extra padding */
+  font-size: 14px;
+  line-height: 28px;         /* vertically center text */
+  text-align: center;
+  border-radius: 50%;        /* round button */
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #374151;
+  cursor: pointer;
+}
+.segInline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.segPill {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.segVel {
+  font-weight: 800;
+  font-size: 12px;
+}
+.smallBtn:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.smallBtn:hover {
+  background: #fee2e2;       /* subtle red on hover */
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+}
+
+.smallBtn:hover {
+  background: #fee2e2;       /* light red on hover */
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+  }
+
+  @media print {
+    .noPrint { display: none !important; }
+    body { margin: 0; max-width: none; }
+  }
+</style>
+  </style>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:15px;">
+      <!-- Add your logo later if you want -->
+      <!-- <img src="twts-logo.png" alt="Total Water Logo" style="height:70px;"> -->
+      <div>
+        <h2 style="margin:0;">TWTS FlowSizer</h2>
+        <div class="muted">Internal velocity & piping suitability tool</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode Tabs -->
+  <div class="card noPrint">
+    <div class="tabs">
+      <button id="btnDesign" class="tabBtn active" type="button" onclick="setMode('design')">
+        Design New System
+      </button>
+      <button id="btnExisting" class="tabBtn" type="button" onclick="setMode('existing')">
+        Evaluate Existing System
+      </button>
+    </div>
+    <div class="muted" style="margin-top:10px;">
+      Default: PVC Sch 80 • Water @ 60°F
+    </div>
+  </div>
+
+  <!-- MODE 1: Design -->
+  <div id="modeDesign" class="card">
+    <h3 style="margin-top:0;">Mode 1 — System Design</h3>
+    <div class="muted">Start here when you can choose the pipe size.</div>
+
+    <div class="row">
+      <div>
+        <label>Target Flow (GPM)</label>
+        <input id="design_gpm" type="number" step="1" placeholder="e.g., 60" />
+      </div>
+      <div>
+        <label>Nominal Pipe Size (in)</label>
+        <select id="design_nps">
+          <option value="0.5">1/2"</option>
+          <option value="0.75">3/4"</option>
+          <option value="1">1"</option>
+          <option value="1.25">1-1/4"</option>
+          <option value="1.5">1-1/2"</option>
+          <option value="2">2"</option>
+          <option value="2.5">2-1/2"</option>
+          <option value="3">3"</option>
+          <option value="4">4"</option>
+          <option value="5">5"</option>
+          <option value="6">6"</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Material</label>
+        <select id="design_material">
+          <option value="pvc" selected>PVC</option>
+          <option value="steel">Steel</option>
+        </select>
+      </div>
+      <div>
+        <label>Schedule</label>
+        <select id="design_schedule">
+          <option value="sch80" selected>Sch 80</option>
+          <option value="sch40">Sch 40</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <button type="button" onclick="calculate()">Calculate</button>
+      <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- MODE 2: Existing -->
+  <div id="modeExisting" class="card hidden">
+  <h3 style="margin-top:0;">Mode 2 — Existing System Evaluation</h3>
+  <div class="muted">Use this when evaluating current piping for retrofit/tie-in.</div>
+
+  <div class="row" style="margin-top:10px;">
+    <div>
+      <label>Target Flow (GPM)</label>
+      <input id="exist_gpm" type="number" step="1" placeholder="e.g., 60" oninput="updateInlineVelocities()" />
+    </div>
+    <div>
+      <label>Elevation Change (ft) (optional)</label>
+      <input id="exist_elev" type="number" step="1" placeholder="e.g., 12" />
+      <div class="muted">We’ll use this later for static pressure.</div>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:#ddd;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="font-weight:800;">Pipe Segments</div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" onclick="addSegment()">+ Add Segment</button>
+        <button type="button" onclick="resetSegments()">Reset</button>
+      </div>
+    </div>
+
+    <div class="muted" style="margin-top:6px;">
+      Add each section of pipe in order (size/material/schedule can change by segment).
+    </div>
+
+    <div id="segmentsContainer" style="margin-top:10px;"></div>
+  </div>
+
+  <div style="margin-top:12px;">
+    <button type="button" onclick="calculate()">Calculate</button>
+    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</div>
+
+  <!-- Results -->
+  <div class="card">
+    <div class="big" id="out_velocity">— ft/s</div>
+    <div style="margin-top:6px;">
+      <span class="pill" id="out_pill" style="background:#6b7280;">READY</span>
+    </div>
+    <div class="muted" id="out_text" style="margin-top:10px;">
+      Enter values and hit Calculate.
+    </div>
+  </div>
+
+  <script>
+    let currentMode = "design";
+
+    function setMode(mode) {
+      currentMode = mode;
+
+      document.getElementById("modeDesign").classList.toggle("hidden", mode !== "design");
+      document.getElementById("modeExisting").classList.toggle("hidden", mode !== "existing");
+
+      document.getElementById("btnDesign").classList.toggle("active", mode === "design");
+      document.getElementById("btnExisting").classList.toggle("active", mode === "existing");
+
+      // Reset outputs when switching modes (simple + clean)
+      document.getElementById("out_velocity").innerText = "— ft/s";
+      document.getElementById("out_pill").innerText = "READY";
+      document.getElementById("out_pill").style.background = "#6b7280";
+      document.getElementById("out_text").innerText = "Enter values and hit Calculate.";
+      if (mode === "existing") renderSegments();
+      updateInlineVelocities();
+    }
+
+// ----- FLOW SIZER ENGINE (V1) -----
+// Water @ ~60°F assumed. Velocity uses: v(ft/s) = 0.408 * GPM / ID(in)^2
+
+const NPS_ORDER = ["0.5","0.75","1","1.25","1.5","2","2.5","3","4","5","6"];
+
+// IDs (inches) — PVC Sch 40/80 and Steel Sch 80.
+// Note: For your v1 with PVC focus, PVC is the default. Steel is kept as an option.
+// Source reference used earlier: EngineeringToolbox PVC/CPVC dimensions + Steel pipe dimensions.
+
+const PIPE_ID = {
+  pvc: {
+    sch40: {
+      "0.5": 0.622, "0.75": 0.824, "1": 1.049, "1.25": 1.380, "1.5": 1.610,
+      "2": 2.067, "2.5": 2.469, "3": 3.068, "4": 4.026, "5": 5.047, "6": 6.065
+    },
+    sch80: {
+      "0.5": 0.546, "0.75": 0.742, "1": 0.957, "1.25": 1.278, "1.5": 1.500,
+      "2": 1.939, "2.5": 2.323, "3": 2.900, "4": 3.826, "5": 4.813, "6": 5.761
+    }
+  },
+  steel: {
+    sch80: {
+      "0.5": 0.55, "0.75": 0.74, "1": 0.96, "1.25": 1.28, "1.5": 1.50,
+      "2": 1.94, "2.5": 2.32, "3": 2.90, "4": 3.83, "5": 4.81, "6": 5.76
+    },
+    // Optional: you can add steel sch40 later if desired
+  }
+};
+
+function getIdIn(material, schedule, nps) {
+  const m = String(material).toLowerCase();
+  const s = String(schedule).toLowerCase().replace(/\s+/g, "");
+  const id = PIPE_ID?.[m]?.[s]?.[nps];
+  if (!id) throw new Error(`Pipe ID not found for ${material} ${schedule} NPS ${nps}"`);
+  return id;
+}
+
+function velocityFtS(gpm, idIn) {
+  // v(ft/s) = 0.408 * GPM / ID(in)^2
+  return 0.408 * gpm / (idIn * idIn);
+}
+
+function velocityBand(v) {
+  if (v > 10) return { label: "TOO HIGH", color: "#dc2626", note: "Flow speed is too high. This can increase noise, wear, and pressure loss." };
+  if (v > 8)  return { label: "HIGH", color: "#f59e0b", note: "Flow speed is on the high side. It may increase noise and pressure loss." };
+  if (v >= 3) return { label: "IDEAL", color: "#16a34a", note: "Flow speed is in the preferred range for efficient, quiet operation." };
+  return { label: "LOW", color: "#6b7280", note: "Flow speed is low. This is usually safe, but may indicate oversized piping." };
+}
+
+function suggestNpsForTarget(gpm, material, schedule, targetMax = 8) {
+  for (const nps of NPS_ORDER) {
+    const id = getIdIn(material, schedule, nps);
+    const v = velocityFtS(gpm, id);
+    if (v <= targetMax) return nps;
+  }
+  return null;
+}
+
+ function calculate() {
+  try {
+    // ---------- MODE 2: Existing ----------
+    if (currentMode === "existing") {
+      const gpm = Number(document.getElementById("exist_gpm").value || 0);
+      if (!gpm || gpm <= 0) throw new Error("Enter a flow rate (GPM) greater than 0.");
+
+      const results = segments.map((seg, idx) => {
+        const idIn = getIdIn(seg.material, seg.schedule, seg.nps);
+        const v = velocityFtS(gpm, idIn);
+        const band = velocityBand(v);
+        return { idx, ...seg, idIn, v, band };
+      });
+
+      const worst = results.reduce((a, b) => (b.v > a.v ? b : a), results[0]);
+      const totalLen = results.reduce((sum, r) => sum + (Number(r.lengthFt) || 0), 0);
+
+      // Big output = worst segment velocity
+      document.getElementById("out_velocity").innerText = `${worst.v.toFixed(2)} ft/s`;
+      document.getElementById("out_pill").innerText = worst.band.label;
+      document.getElementById("out_pill").style.background = worst.band.color;
+
+      const lines = [];
+      lines.push(`Existing Run @ ${gpm.toFixed(0)} GPM`);
+      lines.push(`Total Developed Length: ${totalLen.toFixed(0)} ft`);
+      lines.push(`Highest Flow Speed: Segment ${worst.idx + 1} • ${worst.material.toUpperCase()} ${worst.schedule.toUpperCase()} • ${formatNps(worst.nps)} (ID ${worst.idIn.toFixed(3)}")`);
+      lines.push(worst.band.note);
+      lines.push("");
+      lines.push("Segment Summary:");
+      results.forEach(r => {
+        lines.push(`- Seg ${r.idx + 1}: ${formatNps(r.nps)} • ${r.material.toUpperCase()} ${r.schedule.toUpperCase()} • ${Number(r.lengthFt)||0} ft → ${r.v.toFixed(2)} ft/s (${r.band.label})`);
+      });
+
+      // Suggest fix if worst is high
+      if (worst.v > 8) {
+        const rec = suggestNpsForTarget(gpm, worst.material, worst.schedule, 8);
+        if (rec && rec !== worst.nps) {
+          lines.push("");
+          lines.push(`Recommendation: Upsize Segment ${worst.idx + 1} to about ${formatNps(rec)} to reduce flow speed.`);
+        }
+      }
+
+      document.getElementById("out_text").innerText = lines.join("\n");
+      return; // IMPORTANT: stop here
+    }
+
+    // ---------- MODE 1: Design ----------
+    const gpm = Number(document.getElementById("design_gpm").value || 0);
+    const nps = document.getElementById("design_nps").value;
+    const material = document.getElementById("design_material").value;
+    const schedule = document.getElementById("design_schedule").value;
+
+    if (!gpm || gpm <= 0) throw new Error("Enter a flow rate (GPM) greater than 0.");
+
+    const idIn = getIdIn(material, schedule, nps);
+    const v = velocityFtS(gpm, idIn);
+    const band = velocityBand(v);
+
+    let suggestion = "";
+    if (v > 8) {
+      const rec = suggestNpsForTarget(gpm, material, schedule, 8);
+      if (rec && rec !== nps) {
+        suggestion = `Recommended: move up to about ${formatNps(rec)} to bring flow speed closer to the preferred range.`;
+      } else {
+        suggestion = `Recommendation: consider upsizing (current size is at the largest option in this table).`;
+      }
+    }
+
+    document.getElementById("out_velocity").innerText = `${v.toFixed(2)} ft/s`;
+    document.getElementById("out_pill").innerText = band.label;
+    document.getElementById("out_pill").style.background = band.color;
+
+    const friendly = [
+      `Inputs: ${gpm.toFixed(0)} GPM • ${material.toUpperCase()} ${schedule.toUpperCase()} • ${formatNps(nps)} (ID ${idIn.toFixed(3)}")`,
+      band.note,
+      suggestion
+    ].filter(Boolean).join("\n");
+
+    document.getElementById("out_text").innerText = friendly;
+
+  } catch (err) {
+    document.getElementById("out_velocity").innerText = "— ft/s";
+    document.getElementById("out_pill").innerText = "CHECK INPUTS";
+    document.getElementById("out_pill").style.background = "#dc2626";
+    document.getElementById("out_text").innerText = err?.message || "Something went wrong.";
+  }
+}
+
+function formatNps(nps) {
+  const map = {
+    "0.5": '1/2"', "0.75": '3/4"', "1": '1"', "1.25": '1-1/4"', "1.5": '1-1/2"',
+    "2": '2"', "2.5": '2-1/2"', "3": '3"', "4": '4"', "5": '5"', "6": '6"'
+  };
+  return map[nps] || `${nps}"`;
+    }
+
+// ----- MODE 2: Multi-segment runs -----
+let segments = [
+  { nps: "2", material: "pvc", schedule: "sch80", lengthFt: 50 }
+];
+
+// Make sure these functions are GLOBAL (not inside calculate, not inside setMode)
+
+function npsOptions(selected) {
+  const map = [
+    ["0.5",'1/2"'], ["0.75",'3/4"'], ["1",'1"'], ["1.25",'1-1/4"'], ["1.5",'1-1/2"'],
+    ["2",'2"'], ["2.5",'2-1/2"'], ["3",'3"'], ["4",'4"'], ["5",'5"'], ["6",'6"']
+  ];
+  return map
+    .map(([val, label]) => `<option value="${val}" ${val === selected ? "selected" : ""}>${label}</option>`)
+    .join("");
+}
+
+function renderSegments() {
+  const host = document.getElementById("segmentsContainer");
+  if (!host) return;
+
+  host.innerHTML = segments.map((seg, i) => `
+    <div class="segmentRow">
+ <div class="segmentHeader" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+
+  <!-- LEFT: Segment label -->
+  <div style="font-weight:800;">
+    Segment ${i + 1}
+  </div>
+
+  <!-- CENTER: Inline velocity -->
+  <div class="segInline">
+    <span class="pill segPill" id="seg_pill_${i}" style="background:#6b7280;">—</span>
+    <span class="segVel" id="seg_vel_${i}">— ft/s</span>
+  </div>
+
+  <!-- RIGHT: Remove control -->
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="muted">Remove segment</span>
+    <button
+      class="smallBtn"
+      type="button"
+      title="Remove segment"
+      onclick="removeSegment(${i})"
+    >✕</button>
+  </div>
+
+</div>
+
+</div>
+
+</div>
+</div>
+
+<div class="row" style="margin-top:8px;">
+        <div>
+          <label>Nominal Size</label>
+          <select onchange="updateSegment(${i}, 'nps', this.value)">
+            ${npsOptions(seg.nps)}
+          </select>
+        </div>
+
+        <div>
+          <label>Material</label>
+          <select onchange="updateSegment(${i}, 'material', this.value)">
+            <option value="pvc" ${seg.material==="pvc" ? "selected" : ""}>PVC</option>
+            <option value="steel" ${seg.material==="steel" ? "selected" : ""}>Steel</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Schedule</label>
+          <select onchange="updateSegment(${i}, 'schedule', this.value)">
+            <option value="sch80" ${seg.schedule==="sch80" ? "selected" : ""}>Sch 80</option>
+            <option value="sch40" ${seg.schedule==="sch40" ? "selected" : ""}>Sch 40</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Length (ft)</label>
+          <input type="number" step="1" value="${seg.lengthFt}" oninput="updateSegment(${i}, 'lengthFt', this.value)" />
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function addSegment() {
+  segments.push({ nps: "2", material: "pvc", schedule: "sch80", lengthFt: 10 });
+  renderSegments();
+}
+
+function resetSegments() {
+  segments = [{ nps: "2", material: "pvc", schedule: "sch80", lengthFt: 50 }];
+  renderSegments();
+}
+
+function removeSegment(idx) {
+  const ok = confirm(`Remove Segment ${idx + 1}?`);
+  if (!ok) return;
+
+  segments.splice(idx, 1);
+  if (segments.length === 0) resetSegments();
+  renderSegments();
+}
+function updateInlineVelocities() {
+  const gpm = Number(document.getElementById("exist_gpm")?.value || 0);
+
+  // If no GPM entered yet, show dashes
+  if (!gpm || gpm <= 0) {
+    segments.forEach((_, i) => {
+      const pill = document.getElementById(`seg_pill_${i}`);
+      const vel = document.getElementById(`seg_vel_${i}`);
+      if (pill) { pill.innerText = "—"; pill.style.background = "#6b7280"; }
+      if (vel) vel.innerText = "— ft/s";
+    });
+    return;
+  }
+
+  segments.forEach((seg, i) => {
+    const pill = document.getElementById(`seg_pill_${i}`);
+    const vel = document.getElementById(`seg_vel_${i}`);
+    if (!pill || !vel) return;
+
+    const idIn = getIdIn(seg.material, seg.schedule, seg.nps);
+    const v = velocityFtS(gpm, idIn);
+    const band = velocityBand(v);
+
+    vel.innerText = `${v.toFixed(2)} ft/s`;
+    pill.innerText = band.label;
+    pill.style.background = band.color;
+  });
+}
+
+function updateSegment(idx, key, value) {
+  if (key === "lengthFt") segments[idx][key] = Number(value || 0);
+  else segments[idx][key] = value;
+
+  updateInlineVelocities();
+}
+
+// Run once when the page loads
+document.addEventListener("DOMContentLoaded", () => {
+  renderSegments();
+  updateInlineVelocities();
+});
+
+  </script>
+
+</body>
+</html>
